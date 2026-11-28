@@ -6,6 +6,7 @@
 package external
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -42,6 +43,9 @@ type Client interface {
 	ListAds(ctx context.Context, episodeIDs []string) ([]Ad, error)
 	ListViews(ctx context.Context, episodeIDs []string) ([]View, error)
 	ListRecommendations(ctx context.Context, episodeIDs []string) ([]Recommendation, error)
+
+	// SendViewEvents は、エピソードが閲覧されたというイベントを、メッセージ基盤に送る。
+	SendViewEvents(ctx context.Context, episodeIDs []string) error
 }
 
 var _ Client = (*HTTPClient)(nil)
@@ -100,6 +104,38 @@ func (c *HTTPClient) ListRecommendations(ctx context.Context, episodeIDs []strin
 		return nil, err
 	}
 	return body.Recommendations, nil
+}
+
+func (c *HTTPClient) SendViewEvents(ctx context.Context, episodeIDs []string) error {
+	ctx, seg := xray.BeginSubsegment(ctx, "external.HTTPClient#SendViewEvents")
+	defer seg.Close(nil)
+
+	if len(episodeIDs) == 0 {
+		return nil
+	}
+
+	body, err := json.Marshal(map[string][]string{"episodeIds": episodeIDs})
+	if err != nil {
+		return fmt.Errorf("external: marshal events: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint+"/events", bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("external: new request /events: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := c.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("external: request /events: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusAccepted {
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
+		return fmt.Errorf("external: /events returned %d: %s", res.StatusCode, msg)
+	}
+	_, _ = io.Copy(io.Discard, res.Body) // コネクションを使い回すため、読み切る
+	return nil
 }
 
 func (c *HTTPClient) get(ctx context.Context, path string, episodeIDs []string, out any) error {

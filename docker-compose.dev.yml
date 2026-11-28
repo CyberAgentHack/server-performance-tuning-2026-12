@@ -1,0 +1,28 @@
+# 開発用の上書き。`make dev` で使う。
+# ソースをコンテナにマウントして、air が、保存したコードを見つけて、数秒で作り直して入れ替える。
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  external-api:
+    build:
+      context: ./external-api
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./external-api:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    healthcheck:
+      # 開発用のイメージでは、実行ファイルの場所が違う。初回はビルドに時間がかかるので、待つ。
+      test: ["CMD", "/app/tmp/app", "-healthcheck"]
+      start_period: 120s
+
+volumes:
+  go-mod-cache:
+  go-build-cache:

@@ -23,6 +23,7 @@ const (
 	latencyAds       = "ads"
 	latencyViews     = "views"
 	latencyRecommend = "recommend"
+	latencyEvents    = "events"
 )
 
 func NewService(uc usecase.Usecase, cfg *config.Config, rnd func() float64) *Service {
@@ -32,6 +33,7 @@ func NewService(uc usecase.Usecase, cfg *config.Config, rnd func() float64) *Ser
 			latencyAds:       cfg.Ads,
 			latencyViews:     cfg.Views,
 			latencyRecommend: cfg.Recommend,
+			latencyEvents:    cfg.Events,
 		},
 		rnd:   rnd,
 		sleep: sleepCtx,
@@ -44,5 +46,6 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("GET /ads", s.withLatency(latencyAds, s.listAds))
 	mux.HandleFunc("GET /views", s.withLatency(latencyViews, s.listViews))
 	mux.HandleFunc("GET /recommendations", s.withLatency(latencyRecommend, s.listRecommendations))
+	mux.HandleFunc("POST /events", s.postEvents)
 	return mux
 }

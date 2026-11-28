@@ -22,6 +22,7 @@ type Config struct {
 	Ads       Latency // 広告
 	Views     Latency // 視聴数・人気
 	Recommend Latency // おすすめ
+	Events    Latency // 閲覧イベントの受け付け (メッセージ基盤への送信を模す)
 }
 
 // NewConfig は環境変数から設定を作る。getenv は os.Getenv など。
@@ -59,6 +60,7 @@ func NewConfig(getenv func(string) string) (*Config, error) {
 		Ads:       latency("ADS", 100),
 		Views:     latency("VIEWS", 150),
 		Recommend: latency("RECOMMEND", 250),
+		Events:    latency("EVENTS", 150),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "9090"
@@ -67,7 +69,7 @@ func NewConfig(getenv func(string) string) (*Config, error) {
 		return nil, fmt.Errorf("invalid config: %v", errs)
 	}
 
-	for name, l := range map[string]Latency{"ADS": cfg.Ads, "VIEWS": cfg.Views, "RECOMMEND": cfg.Recommend} {
+	for name, l := range map[string]Latency{"ADS": cfg.Ads, "VIEWS": cfg.Views, "RECOMMEND": cfg.Recommend, "EVENTS": cfg.Events} {
 		if l.Base < 0 {
 			return nil, fmt.Errorf("EXTERNAL_%s_BASE_MS must be >= 0", name)
 		}

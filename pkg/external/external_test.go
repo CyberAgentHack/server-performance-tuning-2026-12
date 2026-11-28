@@ -2,6 +2,7 @@ package external
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -44,6 +45,36 @@ func TestHTTPClient(t *testing.T) {
 	recs, err := c.ListRecommendations(ctx, []string{"e1"})
 	require.NoError(t, err)
 	require.Equal(t, []Recommendation{{EpisodeID: "e1", Recommended: []string{"x", "y"}}}, recs)
+}
+
+func TestHTTPClientSendViewEvents(t *testing.T) {
+	var gotMethod, gotPath, gotBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod, gotPath = r.Method, r.URL.Path
+		b, _ := io.ReadAll(r.Body)
+		gotBody = string(b)
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = w.Write([]byte(`{"accepted":2}`))
+	}))
+	defer srv.Close()
+
+	c := NewHTTPClient(srv.URL)
+	require.NoError(t, c.SendViewEvents(context.Background(), []string{"e1", "e2"}))
+	require.Equal(t, http.MethodPost, gotMethod)
+	require.Equal(t, "/events", gotPath)
+	require.JSONEq(t, `{"episodeIds":["e1","e2"]}`, gotBody)
+
+	// 空なら、リクエストを出さない
+	gotPath = ""
+	require.NoError(t, c.SendViewEvents(context.Background(), nil))
+	require.Empty(t, gotPath)
+
+	// 202 以外は、エラー
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "boom", http.StatusInternalServerError)
+	}))
+	defer bad.Close()
+	require.Error(t, NewHTTPClient(bad.URL).SendViewEvents(context.Background(), []string{"e1"}))
 }
 
 func TestHTTPClientEmptyIDsSkipsRequest(t *testing.T) {

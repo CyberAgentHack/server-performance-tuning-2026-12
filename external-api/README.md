@@ -8,10 +8,13 @@
 | `GET /ads?episodeIds=a,b,c` | 広告配信 (CM枠) | 約 100ms |
 | `GET /views?episodeIds=a,b,c` | 視聴数・人気 (集計基盤) | 約 150ms |
 | `GET /recommendations?episodeIds=a,b,c` | おすすめ (レコメンド) | 約 250ms |
+| `POST /events` | 閲覧イベントの受け付け (メッセージ基盤への送信を模す) | 約 150ms |
 | `GET /healthz` | ヘルスチェック | なし |
 
 `episodeIds` は 1〜100 件。複数のエピソードをまとめて 1 回で取得できます (エピソードごとに呼ぶと N+1 になります)。
 同じ episodeID には、常に同じ内容を返します。
+
+`POST /events` は、本文 `{"episodeIds": ["a", "b"]}` (1〜100 件) を受け付けて、`202` と `{"accepted": 2}` を返します。中身は保存しません。
 
 ## シードデータ (catalog)
 
@@ -40,6 +43,7 @@ DB にないエピソードIDを渡しても、ハッシュから決めた値を
 | `EXTERNAL_ADS_BASE_MS` | 100 | 広告の平均レイテンシー (ms) |
 | `EXTERNAL_VIEWS_BASE_MS` | 150 | 視聴数の平均レイテンシー (ms) |
 | `EXTERNAL_RECOMMEND_BASE_MS` | 250 | おすすめの平均レイテンシー (ms) |
+| `EXTERNAL_EVENTS_BASE_MS` | 150 | 閲覧イベントの受け付けの平均レイテンシー (ms) |
 | `EXTERNAL_JITTER_RATIO` | 0.3 | 揺らぎの幅 (0.3 なら ±30%) |
 | `EXTERNAL_TAIL_RATIO` | 0.02 | 遅いリクエストの割合 (2%) |
 | `EXTERNAL_TAIL_FACTOR` | 2 | 遅いリクエストは平均の何倍か |

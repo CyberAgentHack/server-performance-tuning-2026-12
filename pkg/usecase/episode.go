@@ -74,6 +74,9 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	}
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
 
+	// 閲覧イベントを、メッセージ基盤に送る。
+	_ = u.external.SendViewEvents(ctx, episodeIDs)
+
 	resp := &ListEpisodesResponse{
 		Episodes: episodes,
 		Series:   series,
