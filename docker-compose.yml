@@ -11,10 +11,9 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       # 初回起動時 (ボリュームが空のとき) だけ、スキーマ → シードデータの順に実行される
-      # シードデータは約 48 万エピソード。投入に 10〜30 秒かかる (終わるまで healthy にならない)
       - ./pkg/db/sql/ddl.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./pkg/db/sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
-    # AWS の Aurora と同じく、100ms を超えるクエリをスロークエリログに出す
+    # 100ms を超えるクエリをスロークエリログに出す
     command: >
       --mysql-native-password=ON
       --character-set-server=utf8mb4
@@ -46,24 +45,39 @@ services:
 
   # 外部サービス (広告 / 視聴数 / おすすめ) の模擬サーバー
   external-api:
-    build: ./external-api
+    build:
+      context: ./external-api
+      dockerfile: Dockerfile.dev
     container_name: wsperf-external-api
     ports:
       - "${EXTERNAL_API_PORT:-9090}:9090"
+    volumes:
+      - ./external-api:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     healthcheck:
-      test: ["CMD", "/external-api", "-healthcheck"]
+      # 開発用のイメージでは、実行ファイルの場所が /app/tmp/app。初回はビルドに時間がかかるので、待つ。
+      test: ["CMD", "/app/tmp/app", "-healthcheck"]
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 120s
 
-  # このアプリ。コードを変えたら、`docker compose up -d --build` で作り直して入れ替える
+  # このアプリ (ホットリロード)
+  # ログは `make logs`
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     container_name: wsperf-app
     environment:
       ENV_ENVIRONMENT: docker
     ports:
       - "${APP_PORT:-8080}:8080"
+    volumes:
+      - .:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     depends_on:
       mysql:
         condition: service_healthy
@@ -75,3 +89,5 @@ services:
 volumes:
   mysql-data:
   valkey-data:
+  go-mod-cache:
+  go-build-cache:

@@ -34,7 +34,6 @@ func (a *App) Run() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
 
-	// シードデータ
 	series := db.Synthetic()
 	if a.cfg.DataDir != "" {
 		var err error
@@ -44,10 +43,8 @@ func (a *App) Run() error {
 		log.Printf("seed data loaded from %s: %d series", a.cfg.DataDir, len(series))
 	}
 
-	// usecase
 	uc := usecase.NewUsecase(memory.NewCatalog(series))
 
-	// run http server
 	service := apphttp.NewService(uc, a.cfg, rand.Float64)
 	srv := &http.Server{Addr: ":" + a.cfg.Port, Handler: service.Handler(), ReadHeaderTimeout: 5 * time.Second}
 

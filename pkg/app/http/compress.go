@@ -20,7 +20,6 @@ var compressibleTypes = map[string]bool{
 	"image/svg+xml":          true,
 }
 
-// newCompressor は、クライアントが gzip を受け付けるとき、レスポンスを gzip で圧縮するミドルウェアを返す。
 // 圧縮するのは、Content-Type が compressibleTypes のどれかで、ボディがあるレスポンスだけ。
 func newCompressor(level int) func(http.Handler) http.Handler {
 	if _, err := gzip.NewWriterLevel(io.Discard, level); err != nil {
@@ -59,7 +58,6 @@ func acceptsGzip(r *http.Request) bool {
 	return false
 }
 
-// gzipResponseWriter は、WriteHeader を最初の Write まで遅らせる。
 // ボディがあるとわかってから、圧縮するかどうかを決めるため。
 type gzipResponseWriter struct {
 	http.ResponseWriter

@@ -17,7 +17,6 @@ type Catalog struct {
 	topByGenre map[string][]*entity.SeriesStats
 }
 
-// NewCatalog は作品の一覧から人気順位を決めて Catalog を作る。
 // 人気は「エピソードが多い作品ほど高い」という単純な規則 (作品ごとの揺らぎを少し足す)。
 func NewCatalog(series []entity.Series) *Catalog {
 	c := &Catalog{

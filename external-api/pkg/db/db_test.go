@@ -35,7 +35,6 @@ func TestSyntheticShape(t *testing.T) {
 	if withEpisodes != syntheticSeriesCount {
 		t.Errorf("series with episodes = %d, want %d", withEpisodes, syntheticSeriesCount)
 	}
-	// seed.sql が作る件数と同じ (seed.sql の冒頭コメントと、MySQL に流した結果で確認した値)
 	if total != 482_520 {
 		t.Errorf("episodes = %d, want 482520", total)
 	}

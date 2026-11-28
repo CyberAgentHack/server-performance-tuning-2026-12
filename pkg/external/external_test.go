@@ -29,7 +29,7 @@ func TestHTTPClient(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewHTTPClient(srv.URL + "/") // 末尾スラッシュは吸収される
+	c := NewHTTPClient(srv.URL + "/")
 	ctx := context.Background()
 
 	ads, err := c.ListAds(ctx, []string{"e1", "e2"})
@@ -64,12 +64,10 @@ func TestHTTPClientSendViewEvents(t *testing.T) {
 	require.Equal(t, "/events", gotPath)
 	require.JSONEq(t, `{"episodeIds":["e1","e2"]}`, gotBody)
 
-	// 空なら、リクエストを出さない
 	gotPath = ""
 	require.NoError(t, c.SendViewEvents(context.Background(), nil))
 	require.Empty(t, gotPath)
 
-	// 202 以外は、エラー
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))

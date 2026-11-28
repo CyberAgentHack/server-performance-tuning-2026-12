@@ -64,7 +64,6 @@ func readCSV(path string, cols []string, fn func(vals []string)) error {
 }
 
 // LoadCSV は dir の series.csv と episodes.csv から作品のシードデータを作る。
-// AWS の実データ (insert-abema-data-test) と同じ形式。
 func LoadCSV(dir string) ([]entity.Series, error) {
 	byID := map[string]*entity.Series{}
 	var order []string

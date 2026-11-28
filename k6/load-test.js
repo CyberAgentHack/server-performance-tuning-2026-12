@@ -6,11 +6,11 @@ const TARGET_RATE = Number(__ENV.TARGET_RATE || 20);
 
 export const options = {
   thresholds: {
-      http_req_duration: ['p(95)<1000'], // 95% のリクエストは 1000ms (1s) 以内に収める
+      http_req_duration: ['p(95)<1000'],
   },
   scenarios: {
       contacts: {
-          executor: 'ramping-arrival-rate', // https://k6.io/docs/using-k6/scenarios/executors/ramping-arrival-rate
+          executor: 'ramping-arrival-rate',
           exec: 'load_test',
 
           gracefulStop: '10s',
@@ -20,8 +20,8 @@ export const options = {
               // target: 1 秒あたりの load_test 関数の実行回数の目標値
               // duration: target 到達までにかかる時間
               // 既定は 20。重すぎるとき・軽すぎるときは -e TARGET_RATE=10 のように変えられる
-              { target: TARGET_RATE, duration: '1m' }, // 1分かけて target に到達
-              { target: TARGET_RATE, duration: '1m' }, // target を1分間維持
+              { target: TARGET_RATE, duration: '1m' },
+              { target: TARGET_RATE, duration: '1m' },
           ],
       },
   },

@@ -5,14 +5,12 @@ import (
 	"net/http"
 )
 
-// maxBodyBytes は、イベントのリクエストボディの上限。
 const maxBodyBytes = 1 << 20
 
 type postEventsRequest struct {
 	EpisodeIDs []string `json:"episodeIds"`
 }
 
-// postEvents は、閲覧イベントを受け付ける。
 // メッセージ基盤 (Pub/Sub など) への送信を模して、受け付けるまでに待ち時間がかかる。中身は保存しない。
 func (s *Service) postEvents(w http.ResponseWriter, r *http.Request) {
 	var req postEventsRequest

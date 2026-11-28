@@ -58,7 +58,6 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 	}
 	defer a.logger.Sync()
 
-	// config
 	cfg, err := config.NewConfig(a.Environment, a.DbSecretName, a.ValkeyEndpoint, a.ExternalAPIEndpoint)
 	if err != nil {
 		return err
@@ -89,7 +88,6 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 	a.logger.Info("external api endpoint", zap.String("endpoint", cfg.ExternalAPIEndpoint))
 	externalClient := external.NewHTTPClient(cfg.ExternalAPIEndpoint)
 
-	// usecase
 	database := &repository.Database{
 		Episode:        database.NewEpisode(mysql),
 		Series:         database.NewSeries(mysql),
@@ -99,7 +97,6 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 	}
 	uc := usecase.NewUsecase(database, valkey, externalClient)
 
-	// run http server
 	service := apphttp.NewService(uc, a.logger)
 	params := &apphttp.ServerParams{
 		Port:    a.Port,
@@ -114,7 +111,6 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 
 	a.logger.Info("Starting server...", zap.Any("config", a))
 
-	// wait signal or error
 	<-gCtx.Done()
 	err = server.Shutdown(context.Background())
 	if !errors.Is(err, http.ErrServerClosed) {

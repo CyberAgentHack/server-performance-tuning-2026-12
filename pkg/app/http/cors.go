@@ -21,7 +21,6 @@ var (
 	}
 )
 
-// newCORS は、どのオリジンからのリクエストも受け付ける CORS のミドルウェアを返す。
 // プリフライト (OPTIONS) には、後ろのハンドラを呼ばずに応答する。
 func newCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

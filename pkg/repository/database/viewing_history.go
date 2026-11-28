@@ -55,9 +55,7 @@ func (e *ViewingHistory) BatchGet(ctx context.Context, ids []string, userID stri
 		return nil, nil
 	}
 
-	// TODO: Series.BatchGet (series.go) と同じ形で書く。
-	// TODO: ids の数だけ ?, ?, ... を作る (strings.Repeat を使う)。
-	// TODO: 引数の先頭は userID、その後に ids を並べる。
-	// TODO: rows.Next() で Scan して ret に積む。rows.Close() と rows.Err() を忘れない。
+	// TODO: Series.BatchGet を手本に、IN (...) で一括取得する (引数は userID が先頭)。
+	// TODO: rows.Close() と rows.Err() を忘れない。
 	return nil, errcode.New(errcode.NewCode(errcode.CodeUnimplemented))
 }

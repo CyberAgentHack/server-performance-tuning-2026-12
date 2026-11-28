@@ -15,7 +15,6 @@ func sanitizeText(s string) string {
 	return strings.TrimSpace(s)
 }
 
-// sanitizeListEpisodes は、レスポンスに含まれる文章をすべて整える。
 func sanitizeListEpisodes(resp *ListEpisodesResponse) {
 	for _, e := range resp.Episodes {
 		e.DisplayName = sanitizeText(e.DisplayName)

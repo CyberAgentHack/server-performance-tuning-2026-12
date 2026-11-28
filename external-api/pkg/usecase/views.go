@@ -8,7 +8,6 @@ import (
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/external-api/pkg/hash"
 )
 
-// ListViews は、エピソードの視聴数と人気順位を返す。
 // 人気作品ほど多く、同じ作品では話数が進むほど少しずつ減る。順位は作品の人気順位。
 func (u *UsecaseImpl) ListViews(_ context.Context, req *ListRequest) (*entity.ListViewsResponse, error) {
 	views := make([]entity.View, 0, len(req.EpisodeIDs))

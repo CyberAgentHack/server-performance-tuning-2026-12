@@ -6,10 +6,7 @@ import (
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/external-api/pkg/entity"
 )
 
-// Synthetic は、アプリのリポジトリの pkg/db/sql/seed.sql と同じ規則で作る作品のシードデータ。
-// ローカルの docker compose でも AWS でも、DB (seed.sql から作ったスナップショット) と同じ内容になる。
-//
-// 作品・シーズン・エピソードの規則を変えるときは、seed.sql と両方を変えること。
+// Synthetic は、アプリの seed.sql と同じ内容の作品のシードデータを規則から作る。
 // 全作品にエピソードがあり、大型・中型・小型の 3 段階に分かれる。
 //
 //	i = 1..5       大型 (ONE PIECE など)。10 シーズン × 1,000 話

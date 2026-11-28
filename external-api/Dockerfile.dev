@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# 開発用 (make dev)。ソースは docker-compose.dev.yml でマウントして、air が変更を見つけて、作り直して入れ替える。
+# ローカル開発用。air でホットリロードする。
 FROM golang:1.27-alpine
 
 RUN go install github.com/air-verse/air@v1.61.7

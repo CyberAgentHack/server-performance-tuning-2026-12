@@ -1,4 +1,4 @@
-# air (ホットリロード) の設定。make dev で使う。
+# air (ホットリロード) の設定
 root = "."
 tmp_dir = "tmp"
 

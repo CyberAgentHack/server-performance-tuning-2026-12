@@ -4,7 +4,6 @@ set -e
 
 echo "Inserting test data into MySQL..."
 
-# genres
 docker exec -i wsperf-mysql mysql --default-character-set=utf8mb4 -u root wsperf << 'EOF'
 INSERT INTO genres (genreID, displayName) VALUES
 ('976-755', 'アニメ'),
@@ -16,7 +15,6 @@ EOF
 
 echo "✓ Inserted 5 genres"
 
-# series
 docker exec -i wsperf-mysql mysql --default-character-set=utf8mb4 -u root wsperf << 'EOF'
 INSERT INTO series (seriesID, displayName, description, imageURL, genreID) VALUES
 ('374-745', 'ONE PIECE', 'これは作品 ONE PIECE の説明文です。様々なジャンルの面白いコンテンツをお楽しみください。', 'https://image.p-c2-x.abema-tv.com/image/series/374-745', '976-755'),
@@ -28,7 +26,6 @@ EOF
 
 echo "✓ Inserted 5 series"
 
-# seasons
 docker exec -i wsperf-mysql mysql --default-character-set=utf8mb4 -u root wsperf << 'EOF'
 INSERT INTO seasons (seasonID, seriesID, displayName, imageURL, displayOrder) VALUES
 ('374-745_s1', '374-745', 'シーズン1', 'https://image.p-c2-x.abema-tv.com/image/series/374-745/season1', 1),
@@ -38,7 +35,6 @@ EOF
 
 echo "✓ Inserted 3 seasons"
 
-# episodes
 docker exec -i wsperf-mysql mysql --default-character-set=utf8mb4 -u root wsperf << 'EOF'
 INSERT INTO episodes (episodeID, seasonID, seriesID, displayName, description, imageURL, displayOrder) VALUES
 ('374-745_s1_e1', '374-745_s1', '374-745', '第1話', 'ONE PIECE 第1話の説明', 'https://image.p-c2-x.abema-tv.com/image/episode/374-745_s1_e1', 1),

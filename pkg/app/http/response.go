@@ -44,7 +44,7 @@ func (s *Service) send(status int, msg interface{}, w http.ResponseWriter, r *ht
 	w.Write(data)
 }
 
-// normalizeJSON は、レスポンスの形をそろえる。キーが辞書順に並ぶので、レスポンスの差分を取りやすい。
+// normalizeJSON は、レスポンスの JSON を整形し直す。
 func normalizeJSON(data []byte) ([]byte, error) {
 	var v interface{}
 	if err := json.Unmarshal(data, &v); err != nil {

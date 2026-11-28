@@ -58,7 +58,6 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		seasons = append(seasons, l)
 	}
 
-	// 外部サービス (広告 / 視聴数 / おすすめ) から、エピソードごとの情報を取得する。
 	episodeIDs := episodes.IDs()
 	ads, err := u.external.ListAds(ctx, episodeIDs)
 	if err != nil {
@@ -74,7 +73,6 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	}
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
 
-	// 閲覧イベントを、メッセージ基盤に送る。
 	_ = u.external.SendViewEvents(ctx, episodeIDs)
 
 	resp := &ListEpisodesResponse{

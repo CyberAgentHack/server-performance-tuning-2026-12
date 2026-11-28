@@ -1,30 +1,11 @@
--- ハンズオン用のシードデータ。次の 2 か所で、同じファイルを使う。
---   - ローカル: docker compose の初回起動時に自動で投入される (ボリュームが空のときだけ)
---   - AWS    : admin リポジトリの「スナップショット作成」が、これを流してスナップショットを作る
+-- ハンズオン用のシードデータ。docker compose の初回起動時に投入される (ボリュームが空のときだけ)。
 --
--- 全 5,000 作品にシーズンとエピソードがある。大型・中型・小型の 3 段階で、規模にばらつきをつけてある。
---
---   区分  作品 (i)      作品数  シーズン/作品     話数/シーズン      話数/作品     話数の合計
---   大型  1〜5            5     10                1,000              10,000        50,000
---   中型  6〜500        495     3〜10 (3+i%8)     80〜120 (80+i%5*10) 約 650       約 321,500
---   小型  501〜5000   4,500     1〜3  (1+i%3)     8〜16 (8+i%9)      8〜48        約 111,000
---
---   genres            22
---   series            5,000
---   seasons           12,266
---   episodes          482,520
---   viewingHistories  20,000  (k6 の viewing-history-load-test.js で使うユーザー 10 人分)
---
+-- 全 5,000 作品にシーズンとエピソードがある (episodes は約 48 万件)。
 -- ID の形式: series "374-745" / season "374-745_s1" / episode "374-745_s1_p1"
 -- 乱数は使わず、作品の通し番号 (i) だけから決まる。何度流しても同じ結果になる。
 --
 
--- 初期化スクリプトを流すクライアントの文字コードは既定で utf8mb4 とは限らない。
--- 指定しないと日本語が二重にエンコードされ、文字化けして入る。
 SET NAMES utf8mb4;
--- ローカルで作り直すときは `docker compose down -v` でボリュームごと消してから `docker compose up -d`。
--- external-api のシードデータ (external-api/pkg/db/synthetic.go) と対応しているので、
--- 作品・シーズン・エピソードの規則を変えるときは両方を変えること。
 
 SET SESSION cte_max_recursion_depth = 1000000;
 
@@ -129,7 +110,7 @@ JOIN e ON e.n <= t.epCnt;
 
 DROP TEMPORARY TABLE tmp_series_idx;
 
--- viewingHistories (k6 の viewing-history-load-test.js が使う 10 ユーザー × 2,000 エピソード)
+-- viewingHistories (10 ユーザー × 2,000 エピソード)
 INSERT INTO viewingHistories (userID, episodeID, seriesID, seasonID, isWatched, position, duration, lastViewingAt)
 WITH users AS (
   SELECT 'fc678fcd-c7ba-4735-b0b5-2987fb137e83' AS userID, 0 AS k UNION ALL

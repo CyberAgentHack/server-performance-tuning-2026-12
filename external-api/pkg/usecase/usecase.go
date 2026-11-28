@@ -15,7 +15,6 @@ type Usecase interface {
 	ListRecommendations(ctx context.Context, req *ListRequest) (*entity.ListRecommendationsResponse, error)
 }
 
-// ListRequest は、どのエピソードの情報がほしいか。
 type ListRequest struct {
 	EpisodeIDs []string
 }

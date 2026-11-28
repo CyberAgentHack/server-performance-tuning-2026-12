@@ -7,12 +7,8 @@ help: ## コマンドの一覧を表示する
 # --- Docker で動かす ---
 
 .PHONY: up
-up: ## 全部を起動する (コードを変えたら、再ビルドして入れ替える)
+up: ## 全部を起動する (コードを保存すると、air が数秒で作り直して入れ替える。ログは make logs)
 	docker compose up -d --build
-
-.PHONY: dev
-dev: ## 開発用に起動する (コードを保存すると、air が数秒で作り直して入れ替える。ログは make logs)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 
 .PHONY: down
 down: ## 停止する

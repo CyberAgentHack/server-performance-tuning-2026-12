@@ -20,7 +20,6 @@ func TestCatalog(t *testing.T) {
 		t.Error("unknown series should not be found")
 	}
 
-	// 順位は 1..N で重複しない
 	ranks := map[int]bool{}
 	for i := 1; i <= 5000; i++ {
 		ranks[i] = false
@@ -32,7 +31,6 @@ func TestCatalog(t *testing.T) {
 		ranks[s.Rank] = true
 	}
 
-	// Top は、エピソードがある作品だけを人気順に並べる (全作品にエピソードがある)
 	if len(c.Top()) != 5000 {
 		t.Errorf("top = %d, want 5000", len(c.Top()))
 	}

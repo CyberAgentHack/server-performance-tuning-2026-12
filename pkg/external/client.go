@@ -1,8 +1,5 @@
-// Package external は、アプリが依存する「外部サービス」(広告・視聴数・おすすめ) のクライアント。
-//
-// 外部サービスは別チーム・別会社が運用しているものという想定で、
-// 手元のコードでは遅さそのものを直せない点がポイント。
-// (ハンズオンでは external-api が代役を務める)
+// Package external は、アプリが依存する外部サービス (広告・視聴数・おすすめ) のクライアント。
+
 package external
 
 import (
@@ -19,20 +16,17 @@ import (
 	"github.com/aws/aws-xray-sdk-go/xray"
 )
 
-// Ad は広告 (CM枠) の情報。
 type Ad struct {
 	EpisodeID string  `json:"episodeId"`
 	AdSlots   []int32 `json:"adSlots"` // CM を挿入する位置 (秒)
 }
 
-// View は視聴数・人気の情報。
 type View struct {
 	EpisodeID string `json:"episodeId"`
 	ViewCount int64  `json:"viewCount"`
 	Rank      int32  `json:"rank"`
 }
 
-// Recommendation はおすすめの情報。
 type Recommendation struct {
 	EpisodeID   string   `json:"episodeId"`
 	Recommended []string `json:"recommendedEpisodeIds"`
@@ -44,13 +38,11 @@ type Client interface {
 	ListViews(ctx context.Context, episodeIDs []string) ([]View, error)
 	ListRecommendations(ctx context.Context, episodeIDs []string) ([]Recommendation, error)
 
-	// SendViewEvents は、エピソードが閲覧されたというイベントを、メッセージ基盤に送る。
 	SendViewEvents(ctx context.Context, episodeIDs []string) error
 }
 
 var _ Client = (*HTTPClient)(nil)
 
-// HTTPClient は HTTP で外部サービスを呼ぶ Client。
 type HTTPClient struct {
 	endpoint string
 	client   *http.Client

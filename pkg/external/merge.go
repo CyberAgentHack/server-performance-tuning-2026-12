@@ -2,7 +2,6 @@ package external
 
 import "github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 
-// MergeIntoEpisodes は、外部サービスから取得した情報をエピソードに反映する。
 // 外部サービスが返さなかったエピソードは、そのまま (何も付与しない)。
 func MergeIntoEpisodes(episodes entity.Episodes, ads []Ad, views []View, recs []Recommendation) {
 	adByID := make(map[string]Ad, len(ads))

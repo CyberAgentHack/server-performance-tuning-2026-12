@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// Latency は、外部サービス 1 つ分の遅延の設定。
 // 遅延は「基準 ± 揺らぎ」に、まれに「遅いリクエスト」が混ざる形で、リクエストごとに変わる。
 type Latency struct {
 	Base       time.Duration // 基準
@@ -19,9 +18,9 @@ type Config struct {
 	Port    string
 	DataDir string // 空なら合成データ。指定すれば series.csv と episodes.csv を読む
 
-	Ads       Latency // 広告
-	Views     Latency // 視聴数・人気
-	Recommend Latency // おすすめ
+	Ads       Latency
+	Views     Latency
+	Recommend Latency
 	Events    Latency // 閲覧イベントの受け付け (メッセージ基盤への送信を模す)
 }
 

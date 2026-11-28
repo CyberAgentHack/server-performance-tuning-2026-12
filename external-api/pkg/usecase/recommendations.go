@@ -12,7 +12,6 @@ const (
 	recommendations = 3
 )
 
-// ListRecommendations は、おすすめのエピソードを返す。
 // 同じジャンルの人気作品を優先し、足りなければ全体の人気作品から選ぶ。自分の作品は含めない。
 func (u *UsecaseImpl) ListRecommendations(_ context.Context, req *ListRequest) (*entity.ListRecommendationsResponse, error) {
 	recs := make([]entity.Recommendation, 0, len(req.EpisodeIDs))
