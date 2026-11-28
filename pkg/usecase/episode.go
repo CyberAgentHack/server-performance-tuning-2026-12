@@ -2,12 +2,15 @@ package usecase
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/errcode"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/external"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/repository"
 	"github.com/aws/aws-xray-sdk-go/xray"
+	"golang.org/x/sync/errgroup"
 )
 
 type ListEpisodesRequest struct {
@@ -27,6 +30,28 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	ctx, seg := xray.BeginSubsegment(ctx, "usecase.UsecaseImpl#ListEpisodes")
 	defer seg.Close(nil)
 
+	// リクエストのパラメータ (limit/offset/seasonId/seriesId) をキーに、レスポンス全体を Valkey に入れる。
+	key := fmt.Sprintf("episodes:%v", req)
+	resp := &ListEpisodesResponse{}
+	hit, err := u.valkey.Get(ctx, key, resp)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	if hit {
+		return resp, nil
+	}
+
+	resp, err = u.listEpisodes(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	u.valkey.Set(ctx, key, resp, episodesCacheTTL)
+	return resp, nil
+}
+
+const episodesCacheTTL = 10 * time.Second
+
+func (u *UsecaseImpl) listEpisodes(ctx context.Context, req *ListEpisodesRequest) (*ListEpisodesResponse, error) {
 	params := &repository.ListEpisodesParams{
 		Limit:    req.Limit,
 		Offset:   req.Offset,
@@ -37,43 +62,59 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		return nil, errcode.New(err)
 	}
 
-	series := make(entity.SeriesMulti, 0, len(episodes))
-	for i := range episodes {
-		l, err := u.db.Series.Get(ctx, episodes[i].SeriesID)
-		if err != nil {
+	// 重複を除いた ID を集めて、1 回のクエリで取得する (N+1 の解消)。
+	seriesIDs := make([]string, 0, len(episodes))
+	seasonIDs := make([]string, 0, len(episodes))
+	seenSeries := map[string]struct{}{}
+	seenSeasons := map[string]struct{}{}
+	for _, e := range episodes {
+		if _, ok := seenSeries[e.SeriesID]; !ok {
+			seenSeries[e.SeriesID] = struct{}{}
+			seriesIDs = append(seriesIDs, e.SeriesID)
+		}
+		if e.SeasonID == nil {
 			continue
 		}
-		series = append(series, l)
+		if _, ok := seenSeasons[*e.SeasonID]; !ok {
+			seenSeasons[*e.SeasonID] = struct{}{}
+			seasonIDs = append(seasonIDs, *e.SeasonID)
+		}
 	}
-
-	seasons := make(entity.Seasons, 0, len(episodes))
-	for i := range episodes {
-		if episodes[i].SeasonID == nil {
-			continue
-		}
-		l, err := u.db.Season.Get(ctx, *episodes[i].SeasonID)
-		if err != nil {
-			continue
-		}
-		seasons = append(seasons, l)
+	series, err := u.db.Series.BatchGet(ctx, seriesIDs)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	seasons, err := u.db.Season.BatchGet(ctx, seasonIDs)
+	if err != nil {
+		return nil, errcode.New(err)
 	}
 
 	episodeIDs := episodes.IDs()
-	ads, err := u.external.ListAds(ctx, episodeIDs)
-	if err != nil {
-		return nil, errcode.New(err)
-	}
-	views, err := u.external.ListViews(ctx, episodeIDs)
-	if err != nil {
-		return nil, errcode.New(err)
-	}
-	recs, err := u.external.ListRecommendations(ctx, episodeIDs)
-	if err != nil {
+	// 互いに依存しない外部 API 呼び出しを並列にする。
+	var (
+		ads   []external.Ad
+		views []external.View
+		recs  []external.Recommendation
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() (err error) {
+		ads, err = u.external.ListAds(gctx, episodeIDs)
+		return err
+	})
+	g.Go(func() (err error) {
+		views, err = u.external.ListViews(gctx, episodeIDs)
+		return err
+	})
+	g.Go(func() (err error) {
+		recs, err = u.external.ListRecommendations(gctx, episodeIDs)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, errcode.New(err)
 	}
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
 
-	_ = u.external.SendViewEvents(ctx, episodeIDs)
+	u.sendViewEvents(ctx, episodeIDs)
 
 	resp := &ListEpisodesResponse{
 		Episodes: episodes,

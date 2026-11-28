@@ -25,14 +25,23 @@ func (u *UsecaseImpl) BatchGetViewingHistories(ctx context.Context, req *BatchGe
 		return nil, errcode.New(err)
 	}
 
-	viewingHistories := make(entity.ViewingHistories, 0, len(req.EpisodeIDs))
+	found, err := u.db.ViewingHistory.BatchGet(ctx, req.EpisodeIDs, req.UserID)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
 
+	// 以前の Get と同じレスポンスにするため、リクエストの順に並べ、行がないものは空の値で埋める。
+	byEpisode := make(map[string]*entity.ViewingHistory, len(found))
+	for _, v := range found {
+		byEpisode[v.EpisodeID] = v
+	}
+	viewingHistories := make(entity.ViewingHistories, 0, len(req.EpisodeIDs))
 	for _, episodeID := range req.EpisodeIDs {
-		viewingHistory, err := u.db.ViewingHistory.Get(ctx, episodeID, req.UserID)
-		if err != nil {
-			return nil, errcode.New(err)
+		v, ok := byEpisode[episodeID]
+		if !ok {
+			v = &entity.ViewingHistory{}
 		}
-		viewingHistories = append(viewingHistories, viewingHistory)
+		viewingHistories = append(viewingHistories, v)
 	}
 
 	return &BatchGetViewingHistoriesResponse{ViewingHistories: viewingHistories}, nil

@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/errcode"
@@ -55,7 +57,36 @@ func (e *ViewingHistory) BatchGet(ctx context.Context, ids []string, userID stri
 		return nil, nil
 	}
 
-	// TODO: Series.BatchGet を手本に、IN (...) で一括取得する (引数は userID が先頭)。
-	// TODO: rows.Close() と rows.Err() を忘れない。
-	return nil, errcode.New(errcode.NewCode(errcode.CodeUnimplemented))
+	query := fmt.Sprintf(
+		"SELECT userID, episodeID, seriesID, seasonID, isWatched, position, duration, lastViewingAt FROM viewingHistories WHERE userID = ? AND episodeID IN(?%s)",
+		strings.Repeat(",?", len(ids)-1),
+	)
+	args := append([]any{userID}, convertStringsToAnys(ids)...)
+	rows, err := e.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	defer rows.Close()
+
+	var ret entity.ViewingHistories
+	for rows.Next() {
+		v := &entity.ViewingHistory{}
+		if err := rows.Scan(
+			&v.UserID,
+			&v.EpisodeID,
+			&v.SeriesID,
+			&v.SeasonID,
+			&v.IsWatched,
+			&v.Position,
+			&v.Duration,
+			&v.LastViewingAt,
+		); err != nil {
+			return nil, errcode.New(err)
+		}
+		ret = append(ret, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errcode.New(err)
+	}
+	return ret, nil
 }
