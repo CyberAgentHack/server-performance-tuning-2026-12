@@ -6,7 +6,7 @@
 
 | ドキュメント | 内容 |
 | --- | --- |
-| [構成](docs/architecture.md) | サービスの一覧、`/episodes` の流れ |
+| [構成](docs/architecture.md) | サービスの一覧 |
 | [API](docs/api.md) | エンドポイント、クエリ、レスポンス例 |
 | [テーブル構成](docs/database.md) | DB のテーブルと、ER 図 |
 | [ローカルでの動かし方](docs/local-setup.md) | 起動、動作確認、Make コマンド |

@@ -8,13 +8,3 @@
 | `valkey`       | Valkey (キャッシュ)                                                                                                         | 6379   |
 | `external-api` | 外部サービス (広告 / 視聴数 / おすすめ)。詳細は [external-api/README.md](../external-api/README.md)                         | 9090   |
 | `app`          | このアプリ                                                                                                                  | 8080   |
-
-## `/episodes` の流れ
-
-`/episodes` は、DB から取得したエピソードに、外部サービスから取得した広告・視聴数・おすすめの情報を付けて返します。
-
-```
-GET /episodes → episodes (DB) → series, seasons (DB) → 広告 → 視聴数 → おすすめ (external-api) → レスポンス
-```
-
-このうち、DB の取得と外部 API の呼び出しが、チューニングの対象です。
