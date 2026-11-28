@@ -20,5 +20,7 @@ func (s *Service) listEpisodes(w http.ResponseWriter, r *http.Request) {
 		s.Error(err, w, r)
 		return
 	}
+	// CDN に、60 秒キャッシュさせてよい。
+	w.Header().Set(keyCacheControl, "public, max-age=60")
 	s.OK(&entity.ListEpisodesResponse{Episodes: resp.Episodes, Series: resp.Series, Seasons: resp.Seasons}, w, r)
 }

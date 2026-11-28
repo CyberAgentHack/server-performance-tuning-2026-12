@@ -41,12 +41,24 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		return resp, nil
 	}
 
-	resp, err = u.listEpisodes(ctx, req)
+	// 同じキーの同時リクエストは、DB と外部 API への問い合わせを 1 回にまとめる (キャッシュスタンピード対策)。
+	v, err, _ := u.group.Do(key, func() (any, error) {
+		// 待っている間に、別のリクエストがキャッシュに入れたかもしれない。
+		cached := &ListEpisodesResponse{}
+		if hit, err := u.valkey.Get(ctx, key, cached); err == nil && hit {
+			return cached, nil
+		}
+		r, err := u.listEpisodes(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		u.valkey.Set(ctx, key, r, episodesCacheTTL)
+		return r, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	u.valkey.Set(ctx, key, resp, episodesCacheTTL)
-	return resp, nil
+	return v.(*ListEpisodesResponse), nil
 }
 
 const episodesCacheTTL = 10 * time.Second
