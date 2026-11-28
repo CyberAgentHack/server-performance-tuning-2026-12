@@ -27,7 +27,7 @@ func (u *UsecaseImpl) ListSeasons(ctx context.Context, req *ListSeasonsRequest) 
 
 	key := fmt.Sprintf("%v", req)
 	resp := &ListSeasonsResponse{}
-	hit, err := u.redis.Get(ctx, key, resp)
+	hit, err := u.valkey.Get(ctx, key, resp)
 	if err != nil {
 		return nil, errcode.New(err)
 	}
@@ -48,6 +48,6 @@ func (u *UsecaseImpl) ListSeasons(ctx context.Context, req *ListSeasonsRequest) 
 	resp = &ListSeasonsResponse{
 		Seasons: seasons,
 	}
-	u.redis.Set(ctx, key, resp, time.Second*10)
+	u.valkey.Set(ctx, key, resp, time.Second*10)
 	return resp, nil
 }

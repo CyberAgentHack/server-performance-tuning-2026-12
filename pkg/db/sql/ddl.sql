@@ -46,7 +46,17 @@ CREATE TABLE IF NOT EXISTS `episodes` (
   `description` varchar(256),
   `imageURL` varchar(256),
   `displayOrder` int,
-  PRIMARY KEY (`episodeID`),
-  CONSTRAINT `fk_episode_seasons` FOREIGN KEY (`seasonID`) REFERENCES `seasons` (`seasonID`) ON DELETE SET NULL,
-  CONSTRAINT `fk_episode_series` FOREIGN KEY (`seriesID`) REFERENCES `series` (`seriesID`)
+  PRIMARY KEY (`episodeID`)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `viewingHistories` (
+  `userID` varchar(256),
+  `episodeID` varchar(256),
+  `seriesID` varchar(256),
+  `seasonID` varchar(256),
+  `isWatched` bool,
+  `position` bigint,
+  `duration` bigint,
+  `lastViewingAt` bigint,
+  PRIMARY KEY (`userID`, `episodeID`)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

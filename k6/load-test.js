@@ -2,6 +2,8 @@ import http from 'k6/http';
 import {check, fail} from 'k6';
 import { URL } from 'https://jslib.k6.io/url/1.0.0/index.js';
 
+const TARGET_RATE = Number(__ENV.TARGET_RATE || 20);
+
 export const options = {
   thresholds: {
       http_req_duration: ['p(95)<1000'], // 95% のリクエストは 1000ms (1s) 以内に収める
@@ -17,8 +19,9 @@ export const options = {
           stages: [
               // target: 1 秒あたりの load_test 関数の実行回数の目標値
               // duration: target 到達までにかかる時間
-              { target: 20, duration: '1m' }, // 1分かけて target 20 に到達
-              { target: 20, duration: '1m' }, // target 20 を1分間維持
+              // 既定は 20。重すぎるとき・軽すぎるときは -e TARGET_RATE=10 のように変えられる
+              { target: TARGET_RATE, duration: '1m' }, // 1分かけて target に到達
+              { target: TARGET_RATE, duration: '1m' }, // target を1分間維持
           ],
       },
   },

@@ -27,7 +27,7 @@ func (u *UsecaseImpl) ListSeries(ctx context.Context, req *ListSeriesRequest) (*
 
 	key := fmt.Sprintf("%v", req)
 	resp := &ListSeriesResponse{}
-	hit, err := u.redis.Get(ctx, key, resp)
+	hit, err := u.valkey.Get(ctx, key, resp)
 	if err != nil {
 		return nil, errcode.New(err)
 	}
@@ -54,6 +54,6 @@ func (u *UsecaseImpl) ListSeries(ctx context.Context, req *ListSeriesRequest) (*
 		Series: series,
 		Genres: genres,
 	}
-	u.redis.Set(ctx, key, resp, time.Second*10)
+	u.valkey.Set(ctx, key, resp, time.Second*10)
 	return resp, nil
 }

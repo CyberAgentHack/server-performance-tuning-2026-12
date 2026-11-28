@@ -3,14 +3,8 @@ package http
 import (
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/usecase"
 )
-
-func (s *Service) routeViewingHistory(r chi.Router) {
-	r.Get("/", s.listViewingHistories)
-}
 
 func (s *Service) listViewingHistories(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

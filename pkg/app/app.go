@@ -10,6 +10,7 @@ import (
 	apphttp "github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/app/http"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/config"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/db"
+	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/external"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/log"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/repository"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/repository/database"
@@ -20,12 +21,14 @@ import (
 )
 
 type App struct {
-	logger        *zap.Logger
-	Level         string `default:"debug"`
-	Environment   string `default:"local"`
-	Port          int    `default:"8080"`
-	DbSecretName  string
-	RedisEndpoint string
+	logger         *zap.Logger
+	Level          string `default:"debug"`
+	Environment    string `default:"local"`
+	Port           int    `default:"8080"`
+	DbSecretName   string
+	ValkeyEndpoint string
+	// 外部サービス (広告 / 視聴数 / おすすめ) のエンドポイント。ENV_EXTERNALAPIENDPOINT で渡す
+	ExternalAPIEndpoint string
 }
 
 func New() (App, error) {
@@ -56,7 +59,7 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 	defer a.logger.Sync()
 
 	// config
-	cfg, err := config.NewConfig(a.Environment, a.DbSecretName, a.RedisEndpoint)
+	cfg, err := config.NewConfig(a.Environment, a.DbSecretName, a.ValkeyEndpoint, a.ExternalAPIEndpoint)
 	if err != nil {
 		return err
 	}
@@ -75,13 +78,16 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 		return err
 	}
 
-	a.logger.Info("starting redis connecting...", zap.String("endpoint", cfg.RedisEndpoint))
+	a.logger.Info("starting valkey connecting...", zap.String("endpoint", cfg.ValkeyEndpoint))
 
-	// NOTE: redisクライアントのサンプル実装
-	redis, err := db.NewRedisClient(cfg.RedisEndpoint)
+	// NOTE: valkeyクライアントのサンプル実装
+	valkey, err := db.NewValkeyClient(cfg.ValkeyEndpoint)
 	if err != nil {
 		return err
 	}
+
+	a.logger.Info("external api endpoint", zap.String("endpoint", cfg.ExternalAPIEndpoint))
+	externalClient := external.NewHTTPClient(cfg.ExternalAPIEndpoint)
 
 	// usecase
 	database := &repository.Database{
@@ -91,7 +97,7 @@ func (a *App) runWithContext(ctx context.Context) (err error) {
 		Genre:          database.NewGenre(mysql),
 		ViewingHistory: database.NewViewingHistory(mysql),
 	}
-	uc := usecase.NewUsecase(database, redis)
+	uc := usecase.NewUsecase(database, valkey, externalClient)
 
 	// run http server
 	service := apphttp.NewService(uc, a.logger)

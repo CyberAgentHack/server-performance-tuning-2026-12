@@ -11,6 +11,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/db"
+	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/external"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/repository"
 )
 
@@ -31,15 +32,17 @@ type Usecase interface {
 
 type UsecaseImpl struct {
 	db       *repository.Database
-	redis    db.RedisClient
+	valkey   db.ValkeyClient
+	external external.Client
 	validate *validator.Validate
 	group    *singleflight.Group
 }
 
-func NewUsecase(db *repository.Database, redis db.RedisClient) *UsecaseImpl {
+func NewUsecase(db *repository.Database, valkey db.ValkeyClient, ext external.Client) *UsecaseImpl {
 	return &UsecaseImpl{
 		db:       db,
-		redis:    redis,
+		valkey:   valkey,
+		external: ext,
 		validate: validator.New(),
 		group:    &singleflight.Group{},
 	}

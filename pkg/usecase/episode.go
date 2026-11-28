@@ -5,6 +5,7 @@ import (
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/errcode"
+	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/external"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/repository"
 	"github.com/aws/aws-xray-sdk-go/xray"
 )
@@ -57,9 +58,27 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		seasons = append(seasons, l)
 	}
 
-	return &ListEpisodesResponse{
+	// 外部サービス (広告 / 視聴数 / おすすめ) から、エピソードごとの情報を取得する。
+	episodeIDs := episodes.IDs()
+	ads, err := u.external.ListAds(ctx, episodeIDs)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	views, err := u.external.ListViews(ctx, episodeIDs)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	recs, err := u.external.ListRecommendations(ctx, episodeIDs)
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	external.MergeIntoEpisodes(episodes, ads, views, recs)
+
+	resp := &ListEpisodesResponse{
 		Episodes: episodes,
 		Series:   series,
 		Seasons:  seasons,
-	}, nil
+	}
+	sanitizeListEpisodes(resp)
+	return resp, nil
 }
