@@ -27,3 +27,5 @@ $ curl 'localhost:8080/episodes?limit=3&offset=0&seasonId=374-745_s1&seriesId=37
 | `make slowlog` | スロークエリログを見る (100ms 超のクエリが記録される)                                       |
 | `make mysql`   | MySQL に接続する                                                                            |
 | `make k6`      | k6 で負荷をかける (`make k6 TARGET_RATE=2` のように、毎秒の実行回数を下げられる。既定は 20) |
+| `make test`    | テストを回す (Docker の中で。手元に Go は要らない)                                          |
+| `make generate`| モックを作り直す (Docker の中で)                                                            |

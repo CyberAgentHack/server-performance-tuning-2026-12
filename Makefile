@@ -31,25 +31,24 @@ slowlog: ## スロークエリログを見る (100ms 超)
 mysql: ## MySQL に接続する
 	docker compose exec mysql mysql wsperf
 
-# --- 負荷をかける ---
+# --- 負荷をかける (k6 も、Docker の中で動かす) ---
 
 APP_PORT ?= 8080
 TARGET_RATE ?= 20
 
 .PHONY: k6
 k6: ## k6 で負荷をかける (TARGET_RATE=2 のように、毎秒の実行回数を変えられる)
-	k6 run -e API_BASE_URL=http://localhost:$(APP_PORT) -e TARGET_RATE=$(TARGET_RATE) k6/load-test.js
+	docker run --rm -i --add-host=host.docker.internal:host-gateway -v $(CURDIR)/k6:/k6 grafana/k6 run \
+		-e API_BASE_URL=http://host.docker.internal:$(APP_PORT) -e TARGET_RATE=$(TARGET_RATE) /k6/load-test.js
 
-# --- 開発 ---
+# --- 開発 (Go は、Docker の中で動かす。手元に Go は要らない) ---
+
+GO_RUN = docker compose run --rm --no-deps app
 
 .PHONY: test
-test:
-	go test -race -cover -parallel 4 ./...
+test: ## テストを回す (Docker の中で)
+	$(GO_RUN) go test -cover -parallel 4 ./...
 
 .PHONY: generate
-generate:
-	go generate ${CURDIR}/...
-
-.PHONY: run-local
-run-local: ## アプリだけをホストで動かす (先に docker compose up -d mysql valkey external-api)
-	@ENV_ENVIRONMENT=local go run main.go
+generate: ## モックを作り直す (Docker の中で)
+	$(GO_RUN) go generate ./...
