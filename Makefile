@@ -42,7 +42,7 @@ k6: ## k6 で負荷をかける (TARGET_RATE=2 のように、毎秒の実行回
 
 # --- 負荷試験用 EC2 ---
 
-# 個人設定 (.gitignore 済み)。GITHUB_ID=... を書いておく
+# 自分の GitHub ID を書く (空のままだと make ec2 は案内を出して止まる)
 -include .env.local
 
 AWS_REGION ?= ap-northeast-1

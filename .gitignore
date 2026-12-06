@@ -3,4 +3,3 @@
 bin/*
 vendor/*
 tmp/
-.env.local
