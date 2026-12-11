@@ -48,7 +48,14 @@ func (e *ViewingHistory) Get(ctx context.Context, id string, userID string) (*en
 }
 
 func (e *ViewingHistory) BatchGet(ctx context.Context, ids []string, userID string) (entity.ViewingHistories, error) {
-	_, seg := xray.BeginSubsegment(ctx, "database.ViewingHistory#BatchGet")
+	ctx, seg := xray.BeginSubsegment(ctx, "database.ViewingHistory#BatchGet")
 	defer seg.Close(nil)
+
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	// TODO: Series.BatchGet を手本に、IN (...) で一括取得する (引数は userID が先頭)。
+	// TODO: rows.Close() と rows.Err() を忘れない。
 	return nil, errcode.New(errcode.NewCode(errcode.CodeUnimplemented))
 }

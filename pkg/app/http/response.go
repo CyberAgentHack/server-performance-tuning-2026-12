@@ -36,7 +36,21 @@ func (s *Service) send(status int, msg interface{}, w http.ResponseWriter, r *ht
 		s.Error(err, w, r)
 		return
 	}
+	data, err = normalizeJSON(data)
+	if err != nil {
+		s.Error(err, w, r)
+		return
+	}
 	w.Write(data)
+}
+
+// normalizeJSON は、レスポンスの JSON を整形し直す。
+func normalizeJSON(data []byte) ([]byte, error) {
+	var v interface{}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return nil, err
+	}
+	return json.Marshal(v)
 }
 
 func (s *Service) Error(err error, w http.ResponseWriter, r *http.Request) {

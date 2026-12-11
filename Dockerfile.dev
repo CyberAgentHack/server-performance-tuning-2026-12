@@ -1,0 +1,11 @@
+# syntax=docker/dockerfile:1
+
+# ローカル開発用。air でホットリロードする。
+FROM golang:1.27-alpine
+
+RUN go install github.com/air-verse/air@v1.61.7
+
+ENV CGO_ENABLED=0
+WORKDIR /app
+
+CMD ["air", "-c", ".air.toml"]

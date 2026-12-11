@@ -1,10 +1,10 @@
 package http
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"go.uber.org/mock/gomock"
 	"go.uber.org/zap"
 
@@ -29,8 +29,8 @@ func newService(m *mocks) *Service {
 	return s
 }
 
-func newMux(m *mocks) *chi.Mux {
-	mux := chi.NewMux()
+func newMux(m *mocks) *http.ServeMux {
+	mux := http.NewServeMux()
 	newService(m).Register(mux)
 	return mux
 }

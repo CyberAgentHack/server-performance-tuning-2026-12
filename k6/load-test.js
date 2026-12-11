@@ -2,23 +2,29 @@ import http from 'k6/http';
 import {check, fail} from 'k6';
 import { URL } from 'https://jslib.k6.io/url/1.0.0/index.js';
 
+const TARGET_RATE = Number(__ENV.TARGET_RATE || 20);
+// k6 の target は整数しか指定できないので、10 秒あたりの回数に直す (0.1 なら 10 秒に 1 回)
+const TARGET_PER_10S = Math.max(1, Math.round(TARGET_RATE * 10));
+
 export const options = {
   thresholds: {
-      http_req_duration: ['p(95)<1000'], // 95% のリクエストは 1000ms (1s) 以内に収める
+      http_req_duration: ['p(95)<500'],
   },
   scenarios: {
       contacts: {
-          executor: 'ramping-arrival-rate', // https://k6.io/docs/using-k6/scenarios/executors/ramping-arrival-rate
+          executor: 'ramping-arrival-rate',
           exec: 'load_test',
 
+          timeUnit: '10s',
           gracefulStop: '10s',
 
           preAllocatedVUs: 50,
           stages: [
-              // target: 1 秒あたりの load_test 関数の実行回数の目標値
+              // target: 10 秒あたりの load_test 関数の実行回数の目標値 (TARGET_RATE は 1 秒あたり)
               // duration: target 到達までにかかる時間
-              { target: 20, duration: '1m' }, // 1分かけて target 20 に到達
-              { target: 20, duration: '1m' }, // target 20 を1分間維持
+              // 既定は 20。重すぎるとき・軽すぎるときは -e TARGET_RATE=10 や -e TARGET_RATE=0.1 のように変えられる
+              { target: TARGET_PER_10S, duration: '1m' },
+              { target: TARGET_PER_10S, duration: '1m' },
           ],
       },
   },

@@ -4,11 +4,11 @@ import { URL } from 'https://jslib.k6.io/url/1.0.0/index.js';
 
 export const options = {
   thresholds: {
-      http_req_duration: ['p(95)<1000'], // 95% のリクエストは 1000ms (1s) 以内に収める
+      http_req_duration: ['p(95)<1000'],
   },
   scenarios: {
       contacts: {
-          executor: 'ramping-arrival-rate', // https://k6.io/docs/using-k6/scenarios/executors/ramping-arrival-rate
+          executor: 'ramping-arrival-rate',
           exec: 'load_test',
 
           gracefulStop: '10s',
@@ -85,7 +85,6 @@ export function fetchEpisodes (offset, limit) {
 }
 
 export function setup() {
-  // const offsets = [0, 50, 100, 150, 200];
   const offsets = [0];
   let episodes = [];
 

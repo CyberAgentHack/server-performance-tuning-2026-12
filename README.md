@@ -1,32 +1,13 @@
 # server-performance-tuning-2026-12
 
-## 実行方法
+「1day 技術WS ～パフォーマンスチューニングはここから始めよう～」(2026/12/13 福岡) のハンズオンで使う、動画配信 API です。
 
-### Docker を使用する場合（推奨）
-```shell
-# MySQL と Redis を起動
-$ docker-compose up -d
+## ドキュメント
 
-# テストデータを投入（オプション）
-$ ./scripts/insert-test-data.sh
-
-# アプリケーションを起動
-$ make run-local
-
-# 停止する場合
-$ docker-compose down
-```
-
-### Docker を使用しない場合
-```shell
-$ make setup
-$ make run-local
-```
-
-## テストデータについて
-
-`scripts/insert-test-data.sh` を実行すると、以下のテストデータが投入されます：
-- 5 genres（アニメ、ドラマ、バラエティ、映画、格闘技）
-- 5 series（ONE PIECE、名探偵コナン、ドラゴンボール、NARUTO、進撃の巨人）
-- 3 seasons
-- 3 episodes
+| ドキュメント | 内容 |
+| --- | --- |
+| [構成](docs/architecture.md) | サービスの一覧 |
+| [API](docs/api.md) | エンドポイント、クエリ、レスポンス例 |
+| [テーブル構成](docs/database.md) | DB のテーブルと、ER 図 |
+| [ローカルでの動かし方](docs/local-setup.md) | 起動、動作確認、Make コマンド |
+| [external-api](external-api/README.md) | 外部サービス (広告 / 視聴数 / おすすめ) の模擬サーバー |

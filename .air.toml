@@ -1,0 +1,21 @@
+# air (ホットリロード) の設定
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/app ."
+  bin = "./tmp/app"
+  include_ext = ["go"]
+  exclude_dir = ["tmp", "external-api", "k6", "docs", "scripts", "_to_delete", ".git"]
+  exclude_regex = ["_test\\.go$"]
+  delay = 300
+  stop_on_error = true
+  # Docker Desktop (Mac) のマウントでは、ファイルの変更の通知が届かないことがあるので、定期的に調べる
+  poll = true
+  poll_interval = 500
+
+[log]
+  time = false
+
+[misc]
+  clean_on_exit = true

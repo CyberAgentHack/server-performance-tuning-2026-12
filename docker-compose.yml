@@ -7,30 +7,87 @@ services:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
       MYSQL_DATABASE: wsperf
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./pkg/db/sql/ddl.sql:/docker-entrypoint-initdb.d/01-schema.sql
-    command: --mysql-native-password=ON
+      # 初回起動時 (ボリュームが空のとき) だけ、スキーマ → シードデータの順に実行される
+      - ./pkg/db/sql/ddl.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./pkg/db/sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    # 100ms を超えるクエリをスロークエリログに出す
+    command: >
+      --mysql-native-password=ON
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --innodb-buffer-pool-size=512M
+      --max-connections=500
+      --slow_query_log=1
+      --long_query_time=0.1
+      --slow_query_log_file=/var/lib/mysql/slow.log
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      # 初期化中の一時サーバーは TCP を受け付けないので、127.0.0.1 で確認すれば初期化の完了を待てる
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    container_name: wsperf-valkey
+    ports:
+      - "${VALKEY_PORT:-6379}:6379"
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  redis:
-    image: redis:8.8-alpine
-    container_name: wsperf-redis
+  # 外部サービス (広告 / 視聴数 / おすすめ) の模擬サーバー
+  external-api:
+    build:
+      context: ./external-api
+      dockerfile: Dockerfile.dev
+    container_name: wsperf-external-api
     ports:
-      - "6379:6379"
+      - "${EXTERNAL_API_PORT:-9090}:9090"
     volumes:
-      - redis-data:/data
+      - ./external-api:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # 開発用のイメージでは、実行ファイルの場所が /app/tmp/app。初回はビルドに時間がかかるので、待つ。
+      test: ["CMD", "/app/tmp/app", "-healthcheck"]
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 120s
+
+  # このアプリ (ホットリロード)
+  # ログは `make logs`
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: wsperf-app
+    environment:
+      ENV_ENVIRONMENT: docker
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - .:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    depends_on:
+      mysql:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      external-api:
+        condition: service_healthy
 
 volumes:
   mysql-data:
-  redis-data:
+  valkey-data:
+  go-mod-cache:
+  go-build-cache:

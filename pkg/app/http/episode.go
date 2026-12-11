@@ -3,15 +3,9 @@ package http
 import (
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/usecase"
 )
-
-func (s *Service) routeEpisode(r chi.Router) {
-	r.Get("/", s.listEpisodes)
-}
 
 func (s *Service) listEpisodes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

@@ -138,7 +138,6 @@ func New(err error) error {
 	if err == nil {
 		return nil
 	}
-	// if err is already Error type, nothing.
 	var e *Error
 	if errors.As(err, &e) {
 		return err
@@ -149,7 +148,6 @@ func New(err error) error {
 		origin: err,
 		stack:  string(debug.Stack()),
 	}
-	// check validation error
 	var verr validator.ValidationErrors
 	if errors.As(err, &verr) {
 		newerr.Code = CodeInvalidArgument

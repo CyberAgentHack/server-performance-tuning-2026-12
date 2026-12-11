@@ -8,12 +8,13 @@ import (
 )
 
 type Config struct {
-	DBConfig      *config.DBConfig
-	RedisEndpoint string
-	TraceConfig   *TraceConfig
+	DBConfig            *config.DBConfig
+	ValkeyEndpoint      string
+	ExternalAPIEndpoint string
+	TraceConfig         *TraceConfig
 }
 
-func NewConfig(env string, dbSecretName string, redisEndpoint string) (*Config, error) {
+func NewConfig(env string, dbSecretName string, valkeyEndpoint string, externalAPIEndpoint string) (*Config, error) {
 	var cfg *Config
 	switch env {
 	case "prd":
@@ -23,7 +24,8 @@ func NewConfig(env string, dbSecretName string, redisEndpoint string) (*Config, 
 					SecretID: dbSecretName,
 				},
 			},
-			RedisEndpoint: redisEndpoint,
+			ValkeyEndpoint:      valkeyEndpoint,
+			ExternalAPIEndpoint: externalAPIEndpoint,
 			TraceConfig: &TraceConfig{
 				EnableTracing: true,
 			},
@@ -39,7 +41,26 @@ func NewConfig(env string, dbSecretName string, redisEndpoint string) (*Config, 
 					DB:       "wsperf",
 				},
 			},
-			RedisEndpoint: "localhost:6379",
+			ValkeyEndpoint:      "localhost:6379",
+			ExternalAPIEndpoint: "http://localhost:9090",
+			TraceConfig: &TraceConfig{
+				EnableTracing: false,
+			},
+		}
+	case "docker":
+		// docker compose のネットワーク内で、アプリ自身もコンテナとして動かす場合
+		cfg = &Config{
+			DBConfig: &config.DBConfig{
+				RawDBConfig: &config.RawDBConfig{
+					Username: "root",
+					Password: "",
+					Host:     "mysql",
+					Port:     3306,
+					DB:       "wsperf",
+				},
+			},
+			ValkeyEndpoint:      "valkey:6379",
+			ExternalAPIEndpoint: "http://external-api:9090",
 			TraceConfig: &TraceConfig{
 				EnableTracing: false,
 			},
