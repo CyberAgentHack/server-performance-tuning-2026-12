@@ -66,19 +66,16 @@ AWS_REGION ?= ap-northeast-1
 AWS_PROFILE ?= $(GITHUB_ID)
 export AWS_REGION AWS_PROFILE
 
+# Windows (cmd.exe) でも動くように、sh 固有の構文 (test, $(...), printf, シングルクォート) は使わない
+EC2_NAME = $(GITHUB_ID)-loadtest-ec2
+
 .PHONY: ec2
 ec2:
-	@test -n "$(GITHUB_ID)" || { echo "Set GITHUB_ID=<your GitHub ID> in .env.local"; exit 1; }
-	@INSTANCE_ID=$$(aws ec2 describe-instances \
-		--filters "Name=tag:Name,Values=$(GITHUB_ID)-loadtest-ec2" \
-		--query 'Reservations[0].Instances[0].InstanceId' \
-		--output text); \
-	if [ -z "$$INSTANCE_ID" ] || [ "$$INSTANCE_ID" = "None" ]; then \
-		echo "EC2 not found: $(GITHUB_ID)-loadtest-ec2"; exit 1; \
-	fi; \
-	printf '\033[36m%s\033[0m\n' "Connecting to load-test EC2"; \
-	printf '\033[36m%s\033[0m\n' "Name : $(GITHUB_ID)-loadtest-ec2"; \
-	printf '\033[36m%s\033[0m\n' "ID   : $$INSTANCE_ID"; \
-	printf '\033[36m%s\033[0m\n' "Exit : exit (or Ctrl-D)"; \
-	echo; \
-	aws ssm start-session --target $$INSTANCE_ID
+	$(if $(GITHUB_ID),,$(error Set GITHUB_ID=<your GitHub ID> in .env.local))
+	$(eval INSTANCE_ID := $(strip $(shell aws ec2 describe-instances --filters "Name=tag:Name,Values=$(EC2_NAME)" --query "Reservations[0].Instances[0].InstanceId" --output text)))
+	$(if $(filter-out None,$(INSTANCE_ID)),,$(error EC2 not found: $(EC2_NAME)))
+	@echo Connecting to load-test EC2
+	@echo Name : $(EC2_NAME)
+	@echo ID   : $(INSTANCE_ID)
+	@echo Exit : exit or Ctrl-D
+	aws ssm start-session --target $(INSTANCE_ID)
